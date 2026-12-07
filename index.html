@@ -16,13 +16,306 @@
 <footer class="footer"><strong>MONER KOTHA</strong><br>মনের না বলা কথার ঠিকানা<br><span class="red">Made with ♥ by Sabbir</span></footer>
 <div class="auth-screen" id="authScreen"><div class="auth-card"><div class="auth-brand">MONER <span>KOTHA.</span></div><h2 id="authHeading">তোমার Account তৈরি করো</h2><p>পোস্ট করতে হলে আগে Sign Up অথবা Login করতে হবে।</p><div class="tabs"><button id="signupTab" class="active" onclick="setMode('signup')">Sign Up</button><button id="loginTab" onclick="setMode('login')">Login</button></div>
 <form id="authForm"><div class="field" id="nameField"><label for="fullName">তোমার নাম</label><input id="fullName" maxlength="35" placeholder="তোমার নাম" autocomplete="name"></div><div class="field"><label for="email">ইমেইল</label><input id="email" type="email" placeholder="name@example.com" required autocomplete="email"></div><div class="field"><label for="password">Password</label><input id="password" type="password" minlength="6" placeholder="কমপক্ষে ৬ অক্ষর" required autocomplete="new-password"></div><button class="btn wide" id="authSubmit" type="submit">Create Account</button><div class="auth-error" id="authError"></div></form><button class="action" onclick="closeAuth()">এখন নয় — শুধু পোস্ট পড়ব</button><p class="small" style="text-align:left;margin-top:14px">ডেমো সতর্কতা: এই ভার্সনে Account এই ব্রাউজারেই থাকে। এখানে আসল ইমেইল বা অন্য কোথাও ব্যবহার করা Password দিও না।</p></div></div><div class="toast" id="toast"></div>
-<script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 const USERS='mk_users_v2',POSTS='mk_posts_v2',SESSION='mk_session_v2';let mode='signup';let users=JSON.parse(localStorage.getItem(USERS)||'[]');let posts=JSON.parse(localStorage.getItem(POSTS)||'null')||[{id:'sample1',user:'MONER KOTHA',title:'নীরবতার গল্প',body:'কিছু অনুভূতি শব্দ খুঁজে পায় না,\nকিছু গল্প শেষ হয়েও শেষ হয় না।\nহাসির আড়ালে লুকিয়ে থাকে কত কথা,\nসবাই দেখে মুখ—কেউ পড়ে না মনের পাতা।',date:new Date(Date.now()-3600000).toISOString(),likes:0,featured:true},{id:'sample2',user:'একজন স্বপ্নবাজ',title:'একদিন ঠিক',body:'একদিন সব অপেক্ষার অবসান হবে,\nমেঘের আড়াল পেরিয়ে রোদ হাসবে।\nআজ যে পথটা একা হাঁটছি নীরবে,\nকাল সেই পথেই নতুন গল্প লেখা হবে।',date:new Date(Date.now()-86400000).toISOString(),likes:0,featured:true}];
-function current(){let email=localStorage.getItem(SESSION);return users.find(u=>u.email===email)||null}function save(){localStorage.setItem(USERS,JSON.stringify(users));localStorage.setItem(POSTS,JSON.stringify(posts))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function dateText(d){return new Intl.DateTimeFormat('bn-BD',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(d))}
-function setMode(m){mode=m;document.getElementById('signupTab').classList.toggle('active',m==='signup');document.getElementById('loginTab').classList.toggle('active',m==='login');document.getElementById('nameField').classList.toggle('hidden',m==='login');document.getElementById('authHeading').textContent=m==='signup'?'তোমার Account তৈরি করো':'আবার ফিরে এসেছো! Login করো';document.getElementById('authSubmit').textContent=m==='signup'?'Create Account':'Login';document.getElementById('password').autocomplete=m==='signup'?'new-password':'current-password';document.getElementById('authError').textContent=''}function openAuth(){document.getElementById('authScreen').classList.remove('hidden')}function closeAuth(){document.getElementById('authScreen').classList.add('hidden')}function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
-document.getElementById('authForm').addEventListener('submit',e=>{e.preventDefault();let name=document.getElementById('fullName').value.trim(),email=document.getElementById('email').value.trim().toLowerCase(),password=document.getElementById('password').value,error=document.getElementById('authError');if(mode==='signup'){if(!name){error.textContent='তোমার নাম লিখো।';return}if(users.some(u=>u.email===email)){error.textContent='এই ইমেইল দিয়ে Account আছে। Login করো।';return}users.push({name,email,password});localStorage.setItem(USERS,JSON.stringify(users));localStorage.setItem(SESSION,email);save();closeAuth();updateUser();toast('Account তৈরি হয়েছে! স্বাগতম '+name)}else{let u=users.find(x=>x.email===email&&x.password===password);if(!u){error.textContent='ইমেইল অথবা Password সঠিক নয়।';return}localStorage.setItem(SESSION,email);closeAuth();updateUser();toast('Login সফল হয়েছে! স্বাগতম '+u.name)}document.getElementById('authForm').reset()});
-function logout(){localStorage.removeItem(SESSION);updateUser();toast('তুমি Logout করেছো।')}function updateUser(){let u=current();document.getElementById('loggedOut').classList.toggle('hidden',!!u);document.getElementById('postForm').classList.toggle('hidden',!u);document.getElementById('accountBtn').textContent=u?'Logout':'Login / Sign Up';document.getElementById('accountBtn').onclick=u?logout:openAuth;if(u){document.getElementById('myName').textContent=u.name;document.getElementById('myAvatar').textContent=u.name.charAt(0)}render()}
-document.getElementById('postForm').addEventListener('submit',e=>{e.preventDefault();let u=current();if(!u){openAuth();return}let body=document.getElementById('postBody').value.trim(),title=document.getElementById('postTitle').value.trim();if(!body)return;posts.unshift({id:'p'+Date.now(),email:u.email,user:u.name,title,body,date:new Date().toISOString(),likes:0});save();e.target.reset();render();toast('তোমার পোস্ট প্রকাশিত হয়েছে!')});function likePost(id){let p=posts.find(x=>x.id===id);if(!p)return;if(!current()){openAuth();toast('Like দিতে Login করো');return}p.likes=(p.likes||0)+1;save();render()}function deletePost(id){let p=posts.find(x=>x.id===id),u=current();if(!p||!u||p.email!==u.email)return;if(!confirm('নিজের পোস্টটি মুছে ফেলবে?'))return;posts=posts.filter(x=>x.id!==id);save();render();toast('পোস্ট মুছে ফেলা হয়েছে')}
-function render(){let q=document.getElementById('search').value.trim().toLowerCase(),u=current(),list=posts.filter(p=>(p.user+' '+p.title+' '+p.body).toLowerCase().includes(q)).sort((a,b)=>new Date(b.date)-new Date(a.date)),root=document.getElementById('postList');if(!list.length){root.innerHTML='<div class="empty">কোনো পোস্ট পাওয়া যায়নি।</div>';return}root.innerHTML=list.map(p=>`<article class="post"><div class="post-top"><div class="author"><div class="avatar">${esc(p.user.charAt(0))}</div><div><strong>${esc(p.user)}</strong><span class="date">${dateText(p.date)}</span></div></div><span class="tag">${p.featured?'FEATURED':'COMMUNITY'}</span></div>${p.title?`<h3>${esc(p.title)}</h3>`:''}<p class="poem">${esc(p.body)}</p><div class="post-actions"><button class="action" onclick="likePost('${p.id}')">♡ ভালো লাগলো (${p.likes||0})</button>${u&&p.email===u.email?`<button class="action" onclick="deletePost('${p.id}')">পোস্ট মুছুন</button>`:''}</div></article>`).join('')}
-document.getElementById('search').addEventListener('input',render);updateUser();if(!current())setMode('signup');else closeAuth();
+
+const SUPABASE_URL = 'https://zgxrtgojqcyalpipulor.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_p6ujxVWM9tZiFqE5LkGvfQ_eQDs6_fa';
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TABLE = 'MONER KOTHA';
+
+let currentUser = null;
+let posts = [];
+let mode = 'signup';
+
+function current() {
+  return currentUser;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function dateText(d) {
+  return new Intl.DateTimeFormat('bn-BD', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(new Date(d));
+}
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2500);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('signupTab').classList.toggle('active', m === 'signup');
+  document.getElementById('loginTab').classList.toggle('active', m === 'login');
+  document.getElementById('nameField').classList.toggle('hidden', m === 'login');
+  document.getElementById('authHeading').textContent =
+    m === 'signup' ? 'তোমার Account তৈরি করো' : 'আবার ফিরে এসেছো! Login করো';
+  document.getElementById('authSubmit').textContent =
+    m === 'signup' ? 'Create Account' : 'Login';
+  document.getElementById('authError').textContent = '';
+}
+
+function openAuth() {
+  document.getElementById('authScreen').classList.remove('hidden');
+}
+
+function closeAuth() {
+  document.getElementById('authScreen').classList.add('hidden');
+}
+
+async function updateUser() {
+  const u = currentUser;
+
+  document.getElementById('loggedOut').classList.toggle('hidden', !!u);
+  document.getElementById('postForm').classList.toggle('hidden', !u);
+
+  const accountBtn = document.getElementById('accountBtn');
+  accountBtn.textContent = u ? 'Logout' : 'Login / Sign Up';
+  accountBtn.onclick = u ? logout : openAuth;
+
+  if (u) {
+    const name = u.user_metadata?.full_name || u.email;
+    document.getElementById('myName').textContent = name;
+    document.getElementById('myAvatar').textContent = name.charAt(0);
+  }
+
+  await loadPosts();
+}
+
+async function loadPosts() {
+  const { data, error } = await db
+    .from(TABLE)
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error(error);
+    toast('পোস্ট লোড হয়নি: ' + error.message);
+    return;
+  }
+
+  posts = data || [];
+  render();
+}
+
+document.getElementById('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const name = document.getElementById('fullName').value.trim();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  const errorBox = document.getElementById('authError');
+  const submit = document.getElementById('authSubmit');
+
+  errorBox.textContent = '';
+  submit.disabled = true;
+
+  try {
+    if (mode === 'signup') {
+      if (!name) {
+        errorBox.textContent = 'তোমার নাম লিখো।';
+        return;
+      }
+
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name }
+        }
+      });
+
+      if (error) throw error;
+
+      if (!data.session) {
+        toast('ইমেইল চেক করে Account Confirm করো।');
+        return;
+      }
+
+      currentUser = data.user;
+      closeAuth();
+      e.target.reset();
+      await updateUser();
+      toast('Account তৈরি হয়েছে! স্বাগতম ' + name);
+
+    } else {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      currentUser = data.user;
+      closeAuth();
+      e.target.reset();
+      await updateUser();
+      toast('Login সফল হয়েছে!');
+    }
+
+  } catch (error) {
+    errorBox.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  currentUser = null;
+  await updateUser();
+  toast('তুমি Logout করেছো।');
+}
+
+document.getElementById('postForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  if (!currentUser) {
+    openAuth();
+    return;
+  }
+
+  const title = document.getElementById('postTitle').value.trim();
+  const content = document.getElementById('postBody').value.trim();
+
+  if (!content) {
+    toast('পোস্টের লেখা লিখো।');
+    return;
+  }
+
+  const username = currentUser.user_metadata?.full_name || currentUser.email;
+
+  const { error } = await db.from(TABLE).insert({
+    user_id: currentUser.id,
+    username,
+    title,
+    content
+  });
+
+  if (error) {
+    toast('পোস্ট করা যায়নি: ' + error.message);
+    return;
+  }
+
+  e.target.reset();
+  await loadPosts();
+  toast('তোমার পোস্ট প্রকাশিত হয়েছে!');
+});
+
+async function deletePost(id) {
+  if (!currentUser) return;
+
+  if (!confirm('নিজের পোস্টটি মুছে ফেলবে?')) return;
+
+  const { error } = await db
+    .from(TABLE)
+    .delete()
+    .eq('id', id)
+    .eq('user_id', currentUser.id);
+
+  if (error) {
+    toast('পোস্ট মুছতে সমস্যা হয়েছে: ' + error.message);
+    return;
+  }
+
+  await loadPosts();
+  toast('পোস্ট মুছে ফেলা হয়েছে।');
+}
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const root = document.getElementById('postList');
+
+  const list = posts.filter(p =>
+    ((p.username || '') + ' ' + (p.title || '') + ' ' + (p.content || ''))
+      .toLowerCase().includes(q)
+  );
+
+  if (!list.length) {
+    root.innerHTML = '<div class="empty">কোনো পোস্ট পাওয়া যায়নি।</div>';
+    return;
+  }
+
+  root.innerHTML = list.map(p => {
+    const ownPost = currentUser && p.user_id === currentUser.id;
+
+    return `
+      <article class="post">
+        <div class="post-top">
+          <div class="author">
+            <div class="avatar">${esc((p.username || '?').charAt(0))}</div>
+            <div>
+              <strong>${esc(p.username || 'Unknown')}</strong>
+              <span class="date">${dateText(p.created_at)}</span>
+            </div>
+          </div>
+          <span class="tag">COMMUNITY</span>
+        </div>
+
+        ${p.title ? `<h3>${esc(p.title)}</h3>` : ''}
+        <p class="poem">${esc(p.content)}</p>
+
+        <div class="post-actions">
+          ${ownPost ? `
+            <button class="action" onclick="deletePost('${p.id}')">
+              পোস্ট মুছুন
+            </button>
+          ` : ''}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+document.getElementById('search').addEventListener('input', render);
+
+async function startApp() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  currentUser = data.session?.user || null;
+
+  await updateUser();
+
+  if (!currentUser) {
+    setMode('signup');
+  } else {
+    closeAuth();
+  }
+}
+
+db.auth.onAuthStateChange((_event, session) => {
+  currentUser = session?.user || null;
+  updateUser();
+});
+
+startApp();
+
 </script></body></html>
