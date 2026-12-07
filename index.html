@@ -315,7 +315,11 @@ db.auth.onAuthStateChange((_event, session) => {
   currentUser = session?.user || null;
   updateUser();
 });
-
+window.closeAuth = closeAuth;
+window.openAuth = openAuth;
+window.setMode = setMode;
+window.logout = logout;
+window.deletePost = deletePost;
 startApp();
 
 </script></body></html>
